@@ -92,6 +92,29 @@ def test_invalid_input_is_rejected(changes, message):
         simulate.validate_params({**BASE, **changes})
 
 
+def test_strong_damping_needs_small_time_step():
+    # Overdamped case from the CodeRabbit review: omega0*dt = 0.1 looks fine,
+    # but the fast eigenvalue is ~100, so RK4 with dt = 0.1 would blow up.
+    stiff = {"m": 1.0, "c": 100.0, "k": 1.0, "x0": 1.0, "v0": 0.0, "dt": 0.1, "t_end": 1.0}
+    with pytest.raises(simulate.InputError, match="Time step too large"):
+        simulate.validate_params(stiff)
+
+
+def test_overdamped_with_small_time_step_is_stable():
+    # The same system is accepted with a small enough dt, and then the
+    # energy decays instead of exploding.
+    rows = run(c=100.0, dt=0.005, t_end=1.0)
+    energies = [row[3] for row in rows]
+    assert energies[-1] < energies[0]
+    assert all(after <= before + 1e-12 for before, after in zip(energies, energies[1:]))
+
+
+def test_fastest_rate():
+    assert simulate.fastest_rate(1.0, 0.1, 4.0) == pytest.approx(2.0)   # underdamped: sqrt(k/m)
+    assert simulate.fastest_rate(1.0, 4.0, 4.0) == pytest.approx(2.0)   # critically damped
+    assert simulate.fastest_rate(1.0, 100.0, 1.0) == pytest.approx(99.99, rel=1e-3)  # overdamped
+
+
 def test_missing_parameter():
     data = dict(BASE)
     del data["k"]

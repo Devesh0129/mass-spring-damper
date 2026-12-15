@@ -27,10 +27,10 @@ import matplotlib.pyplot as plt  # noqa: E402  (must come after matplotlib.use)
 
 REQUIRED_KEYS = ("m", "c", "k", "x0", "v0", "dt", "t_end")
 
-# RK4 is only stable for the oscillator if omega * dt is below about 2.8.
-# We use a much smaller limit so that the result is also *accurate*,
-# not just stable.
-MAX_OMEGA_DT = 0.5
+# RK4 is only stable if |lambda| * dt is below about 2.8, where lambda are
+# the eigenvalues of the system (see fastest_rate below). We use a much
+# smaller limit so that the result is also *accurate*, not just stable.
+MAX_RATE_DT = 0.5
 
 
 class InputError(ValueError):
@@ -88,14 +88,30 @@ def validate_params(data):
     if params["dt"] > params["t_end"]:
         raise InputError("Time step 'dt' must not be larger than 't_end'")
 
-    omega = math.sqrt(params["k"] / params["m"])
-    if omega * params["dt"] > MAX_OMEGA_DT:
+    rate = fastest_rate(params["m"], params["c"], params["k"])
+    if rate * params["dt"] > MAX_RATE_DT:
         raise InputError(
-            f"Time step too large for an accurate result: omega*dt = "
-            f"{omega * params['dt']:.3f} > {MAX_OMEGA_DT}. "
-            f"Use dt <= {MAX_OMEGA_DT / omega:.4g}"
+            f"Time step too large for an accurate result: |lambda|*dt = "
+            f"{rate * params['dt']:.3f} > {MAX_RATE_DT}. "
+            f"Use dt <= {MAX_RATE_DT / rate:.4g}"
         )
     return params
+
+
+def fastest_rate(m, c, k):
+    """Largest |lambda| of the system m*x'' + c*x' + k*x = 0.
+
+    The eigenvalues are lambda = (-c +- sqrt(c^2 - 4*m*k)) / (2*m).
+    - Underdamped (c^2 < 4mk): both are complex with |lambda| = sqrt(k/m).
+    - Overdamped (c^2 > 4mk): both are real; the "fast" one has
+      |lambda| = (c + sqrt(c^2 - 4*m*k)) / (2*m), which can be much larger
+      than sqrt(k/m) when the damping is strong.
+    The time step must resolve the fastest one, otherwise RK4 blows up.
+    """
+    discriminant = c * c - 4.0 * m * k
+    if discriminant <= 0:
+        return math.sqrt(k / m)
+    return (c + math.sqrt(discriminant)) / (2.0 * m)
 
 
 def acceleration(x, v, m, c, k):

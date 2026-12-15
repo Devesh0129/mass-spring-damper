@@ -33,7 +33,10 @@ Useful quantities:
 The second-order equation is written as two first-order equations
 (`x' = v`, `v' = -(c*v + k*x)/m`) and solved with the classical
 4th-order Runge-Kutta method (RK4). To keep the result accurate, the program
-rejects time steps with `omega0 * dt > 0.5`.
+rejects time steps with `|lambda| * dt > 0.5`, where `lambda` are the
+eigenvalues `(-c ± sqrt(c^2 - 4mk)) / (2m)`. For an underdamped system
+`|lambda| = omega0`; for a strongly damped system the fast eigenvalue is much
+larger, so a smaller `dt` is needed.
 
 ## Input
 
