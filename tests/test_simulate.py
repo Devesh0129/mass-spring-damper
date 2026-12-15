@@ -84,6 +84,8 @@ def test_number_of_rows():
         ({"m": "heavy"}, "must be a number"),
         ({"m": True}, "must be a number"),
         ({"m": float("nan")}, "must be finite"),
+        ({"m": float("inf")}, "must be finite"),
+        ({"m": 10**400}, "too large"),  # from the CodeRabbit review
         ({"extra": 1}, "Unknown parameter"),
     ],
 )

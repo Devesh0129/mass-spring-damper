@@ -71,9 +71,14 @@ def validate_params(data):
         # bool is a subclass of int in Python, so reject it explicitly.
         if isinstance(value, bool) or not isinstance(value, (int, float)):
             raise InputError(f"Parameter '{key}' must be a number, got {value!r}")
-        if not math.isfinite(value):
+        try:
+            # Very large integers (e.g. 10**400) cannot become a float.
+            number = float(value)
+        except OverflowError:
+            raise InputError(f"Parameter '{key}' is too large")
+        if not math.isfinite(number):
             raise InputError(f"Parameter '{key}' must be finite, got {value!r}")
-        params[key] = float(value)
+        params[key] = number
 
     if params["m"] <= 0:
         raise InputError("Mass 'm' must be > 0")
