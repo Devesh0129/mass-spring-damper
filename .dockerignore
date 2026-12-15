@@ -1,0 +1,6 @@
+.git
+out/
+tests/
+__pycache__/
+.pytest_cache/
+.venv/
